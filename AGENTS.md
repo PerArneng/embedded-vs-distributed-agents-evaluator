@@ -12,7 +12,7 @@ This repository is an **Embedded vs. Distributed AI Agents Evaluator**. You clon
 ## Repository layout
 
 - `.agents/skills/gh-spec-driven/` — Spec-driven development workflow backed by GitHub issues and waves.
-- `.agents/skills/embedded-vs-distributed/` — Primary evaluation skill, templates, and `uv` helper scripts (planned via specs).
+- `.agents/skills/embedded-vs-distributed/` — Primary evaluation skill (`SKILL.md`), templates, and `uv` helper scripts (`sync_repos.py`, `scan_repos.py`, `render_report.py`).
 - `research/` — Architectural research sources (`research/sources/`) and distilled evaluation rubric.
 - `specs/` — Flat spec folders (`specs/NNN-kebab-name/spec.md`) linked to GitHub issues.
 - `evaluations/` — Gitignored working directory for target system manifests (`repos.yaml`), cloned target repos (`repos/`), and generated reports (`report/`).

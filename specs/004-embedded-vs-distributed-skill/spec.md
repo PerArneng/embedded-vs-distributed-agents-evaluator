@@ -42,4 +42,14 @@ The purpose of this repository is to clone it and immediately run the `embedded-
 - Building a web UI or SaaS wrapper around the evaluator.
 
 ## Result
-(Filled in when the spec moves to done or dropped: what was built, decisions, numbers, follow-ups.)
+- Authored [`.agents/skills/embedded-vs-distributed/SKILL.md`](../../.agents/skills/embedded-vs-distributed/SKILL.md) with YAML frontmatter (`name: embedded-vs-distributed`) and the full 6-phase workflow (Onboarding & Manifest Setup, Repo Sync & Static Discovery, Deep System/Agent/MCP Investigation, Rubric Evaluation, Report Authoring & Validation, HTML & Clickable PDF Generation). All 8 referenced repository paths verified present.
+- Updated [`README.md`](../../README.md) with quickstart instructions for invoking the skill and running the scripts directly, and updated [`AGENTS.md`](../../AGENTS.md) (removed `(planned via specs)`).
+- Ran full end-to-end verification on a synthetic 3-repo fixture under gitignored `evaluations/_e2e-fixture/` (`orders-domain` Spring AI embedded agent with LLM call inside `@Transactional`, `orders-mcp-server` FastMCP SSE server with read-only `get_order` + CRUD `update_order_status` anti-pattern, `ops-assistant` cross-domain Anthropic SDK + `@modelcontextprotocol/sdk` agent, plus planned `returns-triage-agent`):
+  - `sync_repos.py`: 3/3 local repos validated (`elapsed_s=0.002`).
+  - `scan_repos.py`: 3/3 repos scanned, 4 files, **13 findings** (`agent_framework: 4`, `integration_surface: 3`, `mcp: 6`, `elapsed_s=0.004`).
+  - `render_report.py`: `valid=True`, **33 headings**, **1 Mermaid diagram**, **8/8 quality attributes**, **3/3 verdicts**, **0 issues** (`elapsed_s=0.808`).
+  - `report.html`: 56,583 bytes, `svg_count=1` (`builtin-svg`), `anchor_links=18`.
+  - `report.pdf`: 1,222,284 bytes, **9 pages**, **18 clickable internal `/Link` annotations**, **18 nested PDF outline bookmarks** (verified independently via `pypdf`).
+- Script test suite: `pytest .agents/skills/embedded-vs-distributed/scripts/tests/ -q` → **20 passed in 1.50s**.
+- Spec check: `gh-spec-manager.py check --offline` passed.
+- Follow-ups: none required for Spec #4; ready for push approval along with Specs #1–#3.
