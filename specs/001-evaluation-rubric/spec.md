@@ -42,4 +42,24 @@ During initial requirements design, we established:
 - Authoring the `embedded-vs-distributed` skill workflow (covered by `004-embedded-vs-distributed-skill`).
 
 ## Result
-(Filled in when the spec moves to done or dropped: what was built, decisions, numbers, follow-ups.)
+
+### What was built
+- **`research/README.md`** — Indexes all five primary source documents in `research/sources/` (`[S1]`–`[S5]`) with original source metadata, word/size summaries, core themes, evidence caveats, and a pointer to the distilled rubric.
+- **`research/evaluation-rubric.md`** — Concise, citation-backed evaluation rubric distilled from the ~138 KB research corpus into a structured reference covering:
+  - Core architectural principles (logical vs. deployment boundary, orchestration vs. inference, single remote agent vs. multi-agent decomposition, Fowler's First Law, Fallacies of Distributed Computing, architecture quantum, end-to-end responsibility).
+  - Four placement dimensions (agent loop, model inference, tools/domain logic, state/memory) plus the separable governance plane and intermediate domain-owned worker option.
+  - 3-way verdict criteria (**Embedded**, **Distributed**, **Hybrid**), the 8-step ordered gating sequence, and 4 current-vs-recommended migration verdicts (`Keep`, `Migrate to Embedded`, `Migrate to Distributed`, `Adopt Hybrid Governance`).
+  - Full 8-attribute evaluation matrix (**Security & Isolation**, **Performance & Latency**, **Reliability & Fault Tolerance**, **Maintainability & Coupling (DDD / Bounded Contexts)**, **Portability & Vendor Lock-in**, **Scalability & Resource Profile**, **Operability & Observability**, and **Cost & Engineering Overhead**) with codebase evidence, explicit `+`/`-` impacts across all 3 verdicts, and red flags.
+  - MCP server & tool-surface heuristics classifying transport (local `stdio` vs. remote `HTTP/SSE`), scope (domain-internal vs. cross-domain gateway vs. external SaaS egress), mutation profile (read-only vs. mutating), and granularity (intent command vs. CRUD), plus placement rules.
+  - ADR & reversibility checklist (`AgentToolPort`, exit criteria, idempotency/outbox, latency/availability budgets, session hygiene, CI/CD fitness functions, 10-point ADR acceptance checklist), weighted scoring quick reference, anti-patterns summary, and source traceability table.
+
+### Key decisions & caveats
+- Kept **Testability** integrated into **Maintainability & Coupling** and **Operability & Observability** to preserve the exact 8 core quality attributes defined in `AGENTS.md` and this spec.
+- Clearly labeled empirical/numeric limitations from the corpus (no peer-reviewed single-agent benchmark; latency/availability arithmetic is illustrative; AgentCore cold-start figures are vendor-reported; Gateway hop timings are small-sample community tests; platform quotas/pricing change monthly).
+- Explicitly separated single-agent distribution from multi-agent decomposition (MAST 14 failure modes; Anthropic ~15× token overhead) and surfaced **Hybrid** (embedded loop + centralized governance) as the primary response to blanket platform mandates.
+
+### Verification
+- All 5 source files in `research/sources/` are indexed in `research/README.md` and cited/traced in `research/evaluation-rubric.md`.
+- All 8 quality attributes include explicit `+` and `-` impact criteria for Embedded, Distributed, and Hybrid.
+- MCP server classification axes, placement rules, and all 4 migration verdicts are included.
+- `uv run .agents/skills/gh-spec-driven/scripts/gh-spec-manager.py check --offline` passed.
