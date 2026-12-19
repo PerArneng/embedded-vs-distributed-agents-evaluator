@@ -1,0 +1,61 @@
+# Example target system manifest for the embedded-vs-distributed evaluator.
+# Copy to evaluations/<system-name>/repos.yaml and customize for your target system.
+#
+# Usage:
+#   uv run .agents/skills/embedded-vs-distributed/scripts/sync_repos.py evaluations/<system-name>/repos.yaml
+#   uv run .agents/skills/embedded-vs-distributed/scripts/scan_repos.py evaluations/<system-name>/repos.yaml
+
+system_name: acme-commerce
+description: Multi-repo e-commerce platform evaluating embedded vs. distributed AI agents.
+
+# Optional organizational, cloud, compliance, and platform constraints.
+# Can be a structured mapping or a plain string.
+platform_context:
+  cloud_provider: aws
+  deployment_platform: eks-and-ecs
+  compliance:
+    - PCI-DSS
+    - SOC2
+  mandates:
+    - Centralized PII redaction and LLM gateway preferred for customer-facing agents
+    - Prefer AWS Bedrock / AgentCore where supported
+  notes: Peak traffic spikes during seasonal sales; sub-500ms checkout SLA.
+
+# Target repositories to sync/validate and scan.
+# `source` may be a remote Git URL (https://, ssh://, git@...) or a local directory path.
+# Relative local paths are resolved relative to this repos.yaml file.
+repos:
+  - name: order-service
+    source: https://github.com/acme/order-service.git
+    ref: main # optional; alias: branch
+    role: domain-service
+
+  - name: support-agent
+    source: https://github.com/acme/support-agent.git
+    ref: main
+    role: agent-service
+
+  - name: catalog-mcp-server
+    source: https://github.com/acme/catalog-mcp-server.git
+    role: mcp-server
+
+  - name: local-billing-service
+    source: ../local-repos/billing-service
+    role: domain-service
+
+# Optional planned or candidate agents not yet implemented in code.
+planned_agents:
+  - name: checkout-fraud-triage
+    goal: Real-time risk scoring and explanation during checkout using order and billing history.
+    target_repos:
+      - order-service
+      - local-billing-service
+    notes: Needs strict latency budget (<300ms) and audit logging.
+
+  - name: returns-assistant
+    goal: Self-service return authorization and policy Q&A for customers.
+    target_repos:
+      - order-service
+      - support-agent
+      - catalog-mcp-server
+    notes: Candidate for hybrid architecture with centralized MCP gateway.

@@ -49,4 +49,19 @@ Evaluating a multi-repo system by hand or purely via ad-hoc shell commands is er
 - Report rendering and PDF generation (covered by `003-report-and-pdf-renderer`).
 
 ## Result
-(Filled in when the spec moves to done or dropped: what was built, decisions, numbers, follow-ups.)
+Built the `repos.yaml` manifest template, both PEP 723 `uv` single-file Python scripts, and unit tests:
+- `.agents/skills/embedded-vs-distributed/templates/repos.yaml.example` — documents `system_name`, `description`, `platform_context`, `repos` (`name`, `source`, `ref`/`branch`, `role`), and `planned_agents` (`name`, `goal`, `target_repos`, `notes`).
+- `.agents/skills/embedded-vs-distributed/scripts/sync_repos.py` — validates `repos.yaml` with Pydantic v2, shallow-clones (`--depth 1`) or fetches/fast-forwards remote git repos into `evaluations/<name>/repos/<repo_name>`, validates local path repos in place without copying, writes `sync_manifest.json`, and supports `--dry-run` and `--json`.
+- `.agents/skills/embedded-vs-distributed/scripts/scan_repos.py` — reads `sync_manifest.json` or `repos.yaml`, skips build/dependency directories and binary/oversized files, detects 32 deterministic signal rules across `agent_framework`, `mcp`, and `integration_surface` categories with exact file paths, 1-based line numbers, and trimmed snippets, writes validated `inventory.json`, and supports `--json`.
+- `.agents/skills/embedded-vs-distributed/scripts/tests/test_sync_and_scan.py` — 14 unit tests covering manifest parsing/validation, `branch` alias, local repo sync without copying, injected-IO dry-run planning for git/local repos, missing local repo failure exit code, multi-language Python/TS/Java agent + MCP + integration surface detection (including skip-dir and binary exclusion), and `--help` exit 0.
+
+Verification:
+- `uv run .agents/skills/embedded-vs-distributed/scripts/sync_repos.py --help` exited 0.
+- `uv run .agents/skills/embedded-vs-distributed/scripts/scan_repos.py --help` exited 0.
+- `uv run --offline --with pytest --with pydantic --with pyyaml pytest .agents/skills/embedded-vs-distributed/scripts/tests/ -v` passed (14 passed in 0.65s).
+- `sync_help.py` could not be executed inside the sandbox due to path permissions outside the workspace; the embedded `--help` blocks in both scripts were populated from the live `--help` output.
+- All logging follows the house `YYYY-MM-DD HH:MM LEVEL message key=value` format to stderr with clean stdout output.
+
+Limitations / follow-ups:
+- Static regex matching can produce false positives in comments or docs; `004-embedded-vs-distributed-skill` should treat `inventory.json` as a discovery starting map and verify findings semantically.
+- Remote git clone/fetch against live remotes was exercised via dry-run and injected-IO tests; live network git testing was not run in the sandbox.
