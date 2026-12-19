@@ -1,0 +1,13 @@
+# Evaluation runs (target repo manifests, cloned repos, and generated reports)
+evaluations/
+
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# OS / editors
+.DS_Store
+*.swp
