@@ -1,0 +1,208 @@
+# {{SYSTEM_NAME}} — Embedded vs. Distributed AI Agents Evaluation
+
+| Field | Value |
+| --- | --- |
+| **System / Scope** | {{SYSTEM_NAME}} ({{REPO_COUNT}} repositories evaluated) |
+| **Evaluation Date** | {{EVALUATION_DATE}} |
+| **Evaluator** | `embedded-vs-distributed` skill (rubric: `research/evaluation-rubric.md`) |
+| **Overall Posture** | {{OVERALL_POSTURE}} |
+| **Repositories** | {{REPO_LIST}} |
+| **Status** | {{REPORT_STATUS}} |
+
+---
+
+## 1. Executive Summary & Recommendation Matrix
+
+{{EXECUTIVE_SUMMARY}}
+
+### Key Findings
+
+- **Primary takeaway:** {{KEY_TAKEAWAY_1}}
+- **Boundary & coupling finding:** {{KEY_TAKEAWAY_2}}
+- **Governance & MCP finding:** {{KEY_TAKEAWAY_3}}
+- **Immediate action:** {{KEY_TAKEAWAY_4}}
+
+### Recommendation Matrix
+
+| Agent / Candidate | Status | Bounded Context / Repo | Current Placement | Recommended Verdict | Migration / Action Verdict | Confidence | Primary Gate / Rationale |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| {{AGENT_NAME}} | Existing / Planned | {{BOUNDED_CONTEXT}} (`{{REPO_NAME}}`) | {{CURRENT_PLACEMENT}} | **Embedded** / **Distributed** / **Hybrid** | Keep / Migrate to Embedded / Migrate to Distributed / Adopt Hybrid Governance | High / Medium / Low | {{PRIMARY_GATE_RATIONALE}} |
+
+> **Verdict definitions:** **Embedded** = agent loop, domain tools, and authoritative state live in the owning domain process (or intra-context worker); model inference remains remote. **Distributed** = agent loop runs in a separate runtime/service/microVM reaching domains over network/MCP contracts (justified only when ≥1 gating condition triggers). **Hybrid** = embedded agent loop + centralized governance plane (identity, policy, observability, evaluations, egress gateway, and/or remote sandbox strictly for untrusted code execution).
+
+---
+
+## 2. System Overview & Agent/MCP Topology
+
+{{SYSTEM_OVERVIEW_PROSE}}
+
+### Architecture & Call-Path Topology
+
+```mermaid
+flowchart LR
+  subgraph DomainA["Bounded Context A"]
+    AppA["Domain Service"]
+    AgentA["Embedded Agent Loop"]
+    DBA[("Domain DB")]
+    AgentA -->|"in-process AgentToolPort"| AppA
+    AppA --> DBA
+  end
+
+  subgraph Gov["Central Governance Plane"]
+    GW["MCP / Egress Gateway + Policy"]
+    Obs["OTel GenAI + Evals"]
+  end
+
+  subgraph External["External / SaaS"]
+    LLM["Foundation Model API"]
+    SaaS["Third-Party SaaS"]
+  end
+
+  AgentA -->|"HTTPS inference"| LLM
+  AgentA -.->|"OTel spans"| Obs
+  AgentA -->|"remote HTTP/SSE"| GW
+  GW --> SaaS
+```
+
+### Bounded Context & Repository Map
+
+| Repository | Primary Language / Stack | DDD Bounded Context | Owning Team | Agents / MCPs Hosted | Key Data & Transaction Boundaries |
+| --- | --- | --- | --- | --- | --- |
+| {{REPO_NAME}} | {{TECH_STACK}} | {{BOUNDED_CONTEXT}} | {{OWNING_TEAM}} | {{HOSTED_COMPONENTS}} | {{TX_BOUNDARIES}} |
+
+---
+
+## 3. Discovered MCP Servers & Tool Surfaces
+
+Every discovered MCP server and tool adapter is classified along the four axes from `research/evaluation-rubric.md` §5 (**Transport**, **Scope**, **Mutation Profile**, and **Granularity**) to distinguish justified cross-domain/egress boundaries from artificial distributed seams.
+
+### MCP Server Inventory
+
+| MCP Server / Adapter | Repo & Location | Transport | Scope | Mutation Profile | Granularity | Verdict / Finding |
+| --- | --- | --- | --- | --- | --- | --- |
+| {{MCP_NAME}} | `{{REPO_PATH}}:{{LINE}}` | Local `stdio` / Remote `HTTP/SSE` | Domain-internal / Cross-domain gateway / External SaaS | Read-only / Mutating | Intent command / CRUD or raw DB | {{MCP_VERDICT}} |
+
+### Business-Logic Coupling Analysis
+
+{{MCP_COUPLING_ANALYSIS}}
+
+---
+
+## 4. Per-Agent Deep Dives
+
+### 4.1 {{AGENT_NAME}} (`{{AGENT_STATUS}}`)
+
+**Verdict:** **{{AGENT_VERDICT}}** · **Migration Action:** **{{AGENT_MIGRATION_VERDICT}}** · **Confidence:** {{AGENT_CONFIDENCE}}
+
+#### Agent Profile & Business-Logic Interaction Map
+
+| Property | Observation | Evidence |
+| --- | --- | --- |
+| **Purpose** | {{AGENT_PURPOSE}} | `{{EVIDENCE_REF}}` |
+| **Owning Repo / Bounded Context** | {{AGENT_REPO_AND_CONTEXT}} | `{{EVIDENCE_REF}}` |
+| **Agent Loop & Framework** | {{AGENT_FRAMEWORK}} | `{{EVIDENCE_REF}}` |
+| **Model Inference** | {{MODEL_PROVIDER}} | `{{EVIDENCE_REF}}` |
+| **Tools / MCPs Used** | {{TOOLS_AND_MCPS}} | `{{EVIDENCE_REF}}` |
+| **Read vs. Write / Transactional Boundary** | {{TX_BOUNDARY}} | `{{EVIDENCE_REF}}` |
+| **State & Memory** | {{STATE_AND_MEMORY}} | `{{EVIDENCE_REF}}` |
+| **Data Sensitivity & Auth** | {{SENSITIVITY_AND_AUTH}} | `{{EVIDENCE_REF}}` |
+| **Session & Load Profile** | {{SESSION_PROFILE}} | `{{EVIDENCE_REF}}` |
+
+#### Ordered Gating Sequence Check (`research/evaluation-rubric.md` §3.2)
+
+| Gate | Question | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Untrusted / generated code or hostile active content? | No / Yes | {{GATE_1_EVIDENCE}} |
+| 2 | Hard multi-tenant / per-session hardware isolation required? | No / Yes | {{GATE_2_EVIDENCE}} |
+| 3 | Sessions exceed host request/worker model (minutes–hours, HITL)? | No / Yes | {{GATE_3_EVIDENCE}} |
+| 4 | Acts across ≥2 bounded contexts with no natural single owner? | No / Yes | {{GATE_4_EVIDENCE}} |
+| 5 | Agent load ≥10× or radically differently shaped from domain load? | No / Yes | {{GATE_5_EVIDENCE}} |
+| 6 | Legacy / polyglot domain host cannot run the agent stack? | No / Yes | {{GATE_6_EVIDENCE}} |
+| 7 | Separate team genuinely accountable with stable contract? | No / Yes | {{GATE_7_EVIDENCE}} |
+| 8 | Central mandate requires platform governance (no gates 1–7)? | No / Yes | {{GATE_8_EVIDENCE}} |
+
+#### 8-Attribute Quality Trade-Off Matrix
+
+| Quality Attribute | Embedded (In-Process) | Distributed (Dedicated Runtime) | Hybrid (Embedded Loop + Central Governance) | Observed Evidence / Gap |
+| --- | --- | --- | --- | --- |
+| **Security & Isolation** | **+** {{SEC_EMB_POS}}<br>**-** {{SEC_EMB_NEG}} | **+** {{SEC_DIST_POS}}<br>**-** {{SEC_DIST_NEG}} | **+** {{SEC_HYB_POS}}<br>**-** {{SEC_HYB_NEG}} | {{SEC_EVIDENCE}} |
+| **Performance & Latency** | **+** {{PERF_EMB_POS}}<br>**-** {{PERF_EMB_NEG}} | **+** {{PERF_DIST_POS}}<br>**-** {{PERF_DIST_NEG}} | **+** {{PERF_HYB_POS}}<br>**-** {{PERF_HYB_NEG}} | {{PERF_EVIDENCE}} |
+| **Reliability & Fault Tolerance** | **+** {{REL_EMB_POS}}<br>**-** {{REL_EMB_NEG}} | **+** {{REL_DIST_POS}}<br>**-** {{REL_DIST_NEG}} | **+** {{REL_HYB_POS}}<br>**-** {{REL_HYB_NEG}} | {{REL_EVIDENCE}} |
+| **Maintainability & Coupling** | **+** {{MAIN_EMB_POS}}<br>**-** {{MAIN_EMB_NEG}} | **+** {{MAIN_DIST_POS}}<br>**-** {{MAIN_DIST_NEG}} | **+** {{MAIN_HYB_POS}}<br>**-** {{MAIN_HYB_NEG}} | {{MAIN_EVIDENCE}} |
+| **Portability & Vendor Lock-in** | **+** {{PORT_EMB_POS}}<br>**-** {{PORT_EMB_NEG}} | **+** {{PORT_DIST_POS}}<br>**-** {{PORT_DIST_NEG}} | **+** {{PORT_HYB_POS}}<br>**-** {{PORT_HYB_NEG}} | {{PORT_EVIDENCE}} |
+| **Scalability & Resource Profile** | **+** {{SCAL_EMB_POS}}<br>**-** {{SCAL_EMB_NEG}} | **+** {{SCAL_DIST_POS}}<br>**-** {{SCAL_DIST_NEG}} | **+** {{SCAL_HYB_POS}}<br>**-** {{SCAL_HYB_NEG}} | {{SCAL_EVIDENCE}} |
+| **Operability & Observability** | **+** {{OPS_EMB_POS}}<br>**-** {{OPS_EMB_NEG}} | **+** {{OPS_DIST_POS}}<br>**-** {{OPS_DIST_NEG}} | **+** {{OPS_HYB_POS}}<br>**-** {{OPS_HYB_NEG}} | {{OPS_EVIDENCE}} |
+| **Cost & Engineering Overhead** | **+** {{COST_EMB_POS}}<br>**-** {{COST_EMB_NEG}} | **+** {{COST_DIST_POS}}<br>**-** {{COST_DIST_NEG}} | **+** {{COST_HYB_POS}}<br>**-** {{COST_HYB_NEG}} | {{COST_EVIDENCE}} |
+
+#### Verdict, Migration / Implementation Guidance & Key Risks
+
+{{AGENT_GUIDANCE}}
+
+- **Recommended target:** {{AGENT_TARGET_ARCHITECTURE}}
+- **Migration / rollout steps:** {{AGENT_MIGRATION_STEPS}}
+- **Key risks & mitigations:** {{AGENT_RISKS}}
+- **Open verification items:** {{AGENT_OPEN_ITEMS}}
+
+---
+
+## 5. Draft Architecture Decision Record (ADR)
+
+### ADR-{{ADR_NUMBER}}: Placement Topology for {{SYSTEM_NAME}} AI Agents
+
+- **Status:** Proposed
+- **Date:** {{EVALUATION_DATE}}
+- **Decision Owner:** {{DECISION_OWNER}}
+- **Bounded Contexts Affected:** {{AFFECTED_CONTEXTS}}
+
+#### Context
+
+{{ADR_CONTEXT}}
+
+#### Decision
+
+{{ADR_DECISION}}
+
+#### Alternatives Considered
+
+1. **Embedded (In-Process):** {{ADR_ALT_EMBEDDED}}
+2. **Distributed (Dedicated Runtime):** {{ADR_ALT_DISTRIBUTED}}
+3. **Hybrid (Embedded Loop + Centralized Governance Plane):** {{ADR_ALT_HYBRID}}
+
+#### Reversibility Seams & Exit Criteria
+
+- **Hexagonal port (`AgentToolPort`):** {{ADR_PORT_SEAM}}
+- **Intent-based commands (never CRUD):** {{ADR_COMMAND_SEAM}}
+- **Authoritative state in domain DB:** {{ADR_STATE_SEAM}}
+- **Portable policy & telemetry:** {{ADR_POLICY_SEAM}}
+- **Exit / rollback criteria:** {{ADR_EXIT_CRITERIA}}
+
+#### Technical Safeguards & Fitness Functions
+
+- [ ] Idempotency keys and transactional outbox on all mutating remote tool calls
+- [ ] Tool-call budget (≤10 calls/task) and p95 latency/availability monitoring
+- [ ] Server-generated session IDs, user-identity pinning, and domain re-authorization on every write
+- [ ] OTel GenAI spans (`invoke_agent`, `chat`, `execute_tool`) with PII redaction
+- [ ] Shadow/log-only policy rollout, evaluation regression gate, and manual fallback path
+
+#### Review Trigger
+
+{{ADR_REVIEW_TRIGGER}}
+
+---
+
+## 6. Evidence Index & Research References
+
+### Repository Evidence Index
+
+| ID | Repository | File & Line Citation | Observation | Supports |
+| --- | --- | --- | --- | --- |
+| E1 | `{{REPO_NAME}}` | `{{FILE_PATH}}:{{LINE}}` | {{OBSERVATION}} | {{SUPPORTS}} |
+
+### Research References
+
+- **`[S1]`** *Architecting Enterprise AI Agents* (`research/sources/architecting-enterprise-ai-agents.md`)
+- **`[S2]`** *Embedded vs. Distributed AI Agents (2)* (`research/sources/embedded-vs-distributed-ai-agents-2.md`)
+- **`[S3]`** *Embedded vs. Distributed AI Agents: Architecture Analysis* (`research/sources/embedded-vs-distributed-ai-agents-architecture-analysis.md`)
+- **`[S4]`** *Embedded vs. Distributed AI Agents in Enterprise Domain Systems* (`research/sources/embedded-vs-distributed-ai-agents-in-enterprise-domain-systems.md`)
+- **`[S5]`** *Embedded vs. Distributed AI Agents* (`research/sources/embedded-vs-distributed-ai-agents.md`)
+- **Rubric:** `research/evaluation-rubric.md`
