@@ -210,6 +210,24 @@ When the evaluator detects MCP servers or tool adapters, classify each along **f
 - **Remote `HTTP/SSE` + External SaaS / untrusted target:** **Justified egress Gateway** → **Hybrid** governance with central Cedar/OPA Policy, Identity token vending, and Guardrails `[S4][S5]`.
 - **Any MCP server exposing CRUD / raw DB tools:** Flag **Critical Anti-pattern** regardless of topology; refactor to narrow, strongly typed, intent-based Aggregate commands before scaling `[S1][S4][S5]`.
 
+### In-Process Embeddability Assumption & Disclaimer (Existing Distributed Agents)
+
+When an existing distributed agent connects to the main system through one or more MCP servers, classify each MCP server's **In-Process Embeddability** into one of three states:
+
+| Classification | Criteria | Effect on Evaluation & Report |
+| --- | --- | --- |
+| **Verified in-process** | Source code in the inspected repositories directly confirms the MCP server wraps internal domain services/aggregates that can be invoked in-process (same stack/runtime or hexagonal `AgentToolPort`). | Normal evaluation; no embeddability disclaimer required. |
+| **Assumed embeddable (unverified)** | The MCP server is **obviously domain-related** (belongs to the same system or organization—whether its source repo is in `repos.yaml` or only referenced via config/URL/tool names), **but** the inspected repositories do not fully prove its backing domain logic can be called in-process as embedded tools. | Reviewer **may assume** the MCP surface could be exposed in-process as embedded tools when evaluating **Embedded** (`Migrate to Embedded`) or **Hybrid** verdicts, **subject to three mandatory rules** below. |
+| **External egress (not embeddable)** | Third-party SaaS or external-org MCP server (e.g., GitHub, Slack, Jira, external vendor APIs). | **Never** assume in-process embeddability; treat as an external egress boundary (keep behind a centralized MCP / egress Gateway). |
+
+**Mandatory rules whenever `Assumed embeddable (unverified)` underpins an Embedded or Hybrid verdict:**
+1. **Confidence cap:** Cap the affected agent's Confidence at **`Medium`** (never `High`) until in-process accessibility is verified in code or with the owning team.
+2. **Mandatory pre-migration verification item:** Include `"Verify MCP backing logic can be called in-process via AgentToolPort"` in the agent's pre-migration verification checklist.
+3. **Report disclaimer (3 locations):**
+   - **Section 1 (Executive Summary):** Mark Confidence with a footnote (e.g., `Medium*`) explaining that the verdict assumes domain-related MCP servers can be exposed as in-process tools.
+   - **Section 3 (MCP Inventory):** Show `Assumed embeddable (unverified)` in the `In-Process Embeddability` column and include a short disclaimer callout stating that it was not possible to fully determine from the inspected repositories whether those MCP surfaces could be exposed in-process as embedded tools.
+   - **Section 4 (Per-Agent Deep Dive):** Include a brief disclaimer callout under Verdict / Migration Guidance noting the unverified in-process MCP assumption alongside the mandatory `AgentToolPort` verification step.
+
 ---
 
 ## 6. ADR & Reversibility Checklist

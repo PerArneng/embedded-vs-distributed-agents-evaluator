@@ -26,9 +26,11 @@
 
 | Agent / Candidate | Status | Bounded Context / Repo | Current Placement | Recommended Verdict | Migration / Action Verdict | Confidence | Primary Gate / Rationale |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| {{AGENT_NAME}} | Existing / Planned | {{BOUNDED_CONTEXT}} (`{{REPO_NAME}}`) | {{CURRENT_PLACEMENT}} | **Embedded** / **Distributed** / **Hybrid** | Keep / Migrate to Embedded / Migrate to Distributed / Adopt Hybrid Governance | High / Medium / Low | {{PRIMARY_GATE_RATIONALE}} |
+| {{AGENT_NAME}} | Existing / Planned | {{BOUNDED_CONTEXT}} (`{{REPO_NAME}}`) | {{CURRENT_PLACEMENT}} | **Embedded** / **Distributed** / **Hybrid** | Keep / Migrate to Embedded / Migrate to Distributed / Adopt Hybrid Governance | High / Medium / Medium* / Low | {{PRIMARY_GATE_RATIONALE}} |
 
 > **Verdict definitions:** **Embedded** = agent loop, domain tools, and authoritative state live in the owning domain process (or intra-context worker); model inference remains remote. **Distributed** = agent loop runs in a separate runtime/service/microVM reaching domains over network/MCP contracts (justified only when ≥1 gating condition triggers). **Hybrid** = embedded agent loop + centralized governance plane (identity, policy, observability, evaluations, egress gateway, and/or remote sandbox strictly for untrusted code execution).
+>
+> _\*Confidence footnote (include only when triggered):_ **Medium\*** indicates the verdict assumes one or more domain-related MCP servers could be exposed as in-process embedded tools; it was not possible to fully determine in-process accessibility from the inspected repositories alone (see Section 3 and the affected agent deep dive).
 
 ---
 
@@ -78,9 +80,11 @@ Every discovered MCP server and tool adapter is classified along the four axes f
 
 ### MCP Server Inventory
 
-| MCP Server / Adapter | Repo & Location | Transport | Scope | Mutation Profile | Granularity | Verdict / Finding |
-| --- | --- | --- | --- | --- | --- | --- |
-| {{MCP_NAME}} | `{{REPO_PATH}}:{{LINE}}` | Local `stdio` / Remote `HTTP/SSE` | Domain-internal / Cross-domain gateway / External SaaS | Read-only / Mutating | Intent command / CRUD or raw DB | {{MCP_VERDICT}} |
+| MCP Server / Adapter | Repo & Location | Transport | Scope | Mutation Profile | Granularity | In-Process Embeddability | Verdict / Finding |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| {{MCP_NAME}} | `{{REPO_PATH}}:{{LINE}}` | Local `stdio` / Remote `HTTP/SSE` | Domain-internal / Cross-domain gateway / External SaaS | Read-only / Mutating | Intent command / CRUD or raw DB | Verified in-process / Assumed embeddable (unverified) / External egress (not embeddable) | {{MCP_VERDICT}} |
+
+> **Disclaimer — Unverified In-Process MCP Embeddability (include only when any row is `Assumed embeddable (unverified)`):** For domain-related MCP servers marked `Assumed embeddable (unverified)`, this evaluation assumes their capabilities could be exposed in-process as embedded tools if the agent were co-located with the domain system. However, it was not possible to fully determine from the inspected repositories whether each MCP surface can be invoked in-process without additional refactoring or runtime changes. Third-party SaaS MCP servers are never assumed embeddable.
 
 ### Business-Logic Coupling Analysis
 
@@ -141,7 +145,7 @@ Every discovered MCP server and tool adapter is classified along the four axes f
 - **Recommended target:** {{AGENT_TARGET_ARCHITECTURE}}
 - **Migration / rollout steps:** {{AGENT_MIGRATION_STEPS}}
 - **Key risks & mitigations:** {{AGENT_RISKS}}
-- **Open verification items:** {{AGENT_OPEN_ITEMS}}
+- **Open verification items:** {{AGENT_OPEN_ITEMS}} _(When relying on an `Assumed embeddable (unverified)` domain-related MCP server, cap Confidence at `Medium*`, include a brief disclaimer noting that in-process accessibility of the MCP surface could not be fully determined from the inspected repositories, and list: "Verify MCP backing logic can be called in-process via `AgentToolPort`.")_
 
 ---
 

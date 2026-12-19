@@ -95,11 +95,12 @@ For every existing and planned agent:
 
 1. **Score the 4 placement dimensions + separable governance plane** (`research/evaluation-rubric.md` §2): Agent Loop, Model Inference, Tools/Domain Logic, State & Memory, and Governance Plane.
 2. **Run the Ordered Gating Sequence (Gates 1–8)** (`research/evaluation-rubric.md` §3.2) in order to isolate *what* actually needs distribution (e.g., sandbox only vs. loop vs. governance plane only).
-3. **Classify every MCP server / tool adapter along 4 axes** (`research/evaluation-rubric.md` §5):
+3. **Classify every MCP server / tool adapter along 4 axes + In-Process Embeddability** (`research/evaluation-rubric.md` §5):
    - **Transport:** Local `stdio` vs. Remote `HTTP/SSE`
    - **Scope:** Domain-internal vs. Cross-domain gateway (`M × N → M + N`) vs. External SaaS egress
    - **Mutation Profile:** Read-only vs. Mutating business logic
    - **Granularity:** Coarse-grained intent command vs. Generic CRUD / raw DB (critical anti-pattern)
+   - **In-Process Embeddability:** `Verified in-process`, `Assumed embeddable (unverified)` (only for **domain-related** MCP servers whose backing domain logic could not be fully verified as in-process callable from the inspected repos), or `External egress (not embeddable)` (never assume third-party SaaS MCPs like GitHub/Slack/Jira can be embedded in-process).
 4. **Evaluate all 8 core quality attributes** (`research/evaluation-rubric.md` §4) with explicit **`+` (positive)** and **`-` (negative)** impacts across **Embedded**, **Distributed**, and **Hybrid**:
    1. Security & Isolation
    2. Performance & Latency
@@ -112,7 +113,7 @@ For every existing and planned agent:
 5. **Assign verdicts** (`research/evaluation-rubric.md` §3):
    - **Target topology verdict:** **Embedded** (default when gates 1–7 are No), **Distributed** (only when ≥1 gate 2–7 is Yes for the loop), or **Hybrid** (embedded loop + centralized governance / egress gateway / remote sandbox).
    - **Migration verdict (for existing agents):** `Keep`, `Migrate to Embedded`, `Migrate to Distributed`, or `Adopt Hybrid Governance`.
-   - **Confidence level:** High / Medium / Low (based on evidence completeness).
+   - **Confidence level:** High / Medium / Low (based on evidence completeness). **Cap Confidence at `Medium`** (never `High`) whenever an **Embedded** (`Migrate to Embedded`) or **Hybrid** verdict relies on an `Assumed embeddable (unverified)` domain-related MCP server, and add `"Verify MCP backing logic can be called in-process via AgentToolPort"` as a mandatory pre-migration verification item.
 6. **Check anti-patterns** (`research/evaluation-rubric.md` §8): distributed monolith, anemic domain / CRUD tools, prompt-as-unversioned-API, chatty network agent (>10 hops), partial failure on writes, dual source of truth, governance-by-relocation, static M2M fallback.
 7. **Draft an ADR** (`research/evaluation-rubric.md` §6) with reversibility seams (`AgentToolPort`, intent commands, authoritative state in domain DB, portable policy & OTel GenAI telemetry), automated fitness functions, and measurable **exit / rollback criteria**.
 
@@ -127,6 +128,7 @@ Ensure the report includes:
 - All required sections: Executive Summary & Recommendation Matrix, System Overview & Topology, Discovered MCP Servers & Tool Surfaces, Per-Agent Deep Dives (with 8-gate check + 8-attribute `+`/`-` matrix), Draft ADR with reversibility seams & exit criteria, and Evidence Index & Research References.
 - At least one valid fenced ```` ```mermaid ```` topology diagram (`flowchart` / `graph` / `sequenceDiagram`) showing real repos, agents, MCP servers, LLM inference, and governance plane.
 - Exact `repo/path:line` evidence citations backing every material claim.
+- Whenever any verdict relies on an `Assumed embeddable (unverified)` domain-related MCP server, emit the unverified in-process MCP disclaimer in **all three places**: (1) a footnote marker on Confidence in Section 1 (e.g., `Medium*`), (2) the `In-Process Embeddability` column + disclaimer callout in Section 3, and (3) a brief disclaimer callout + mandatory `AgentToolPort` verification item in each affected agent's Section 4 deep dive. If no MCP server is unverified, omit the optional disclaimer callouts cleanly.
 
 Validate `report.md` before rendering:
 
