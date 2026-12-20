@@ -194,7 +194,6 @@ REQUIRED_QUALITY_ATTRIBUTES: tuple[str, ...] = (
 REQUIRED_VERDICTS: tuple[str, ...] = (
     "Embedded",
     "Distributed",
-    "Hybrid",
 )
 
 REQUIRED_SECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (

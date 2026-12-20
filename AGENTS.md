@@ -4,10 +4,11 @@ This repository is an **Embedded vs. Distributed AI Agents Evaluator**. You clon
 
 ## Evaluation model
 
-- **Scope:** Existing AI agents, planned/candidate agents, and MCP servers / tool gateways across multi-repo systems.
-- **3-way verdict:** **Embedded** (in-process), **Distributed** (dedicated runtime), or **Hybrid** (embedded agent loop + centralized governance / MCP gateway), plus a current-vs-recommended migration verdict for existing agents.
+- **Scope:** Existing AI agents and planned/candidate agents across multi-repo systems, focusing strictly on **agent-loop placement** from an architectural and engineering productivity perspective. Enterprise governance platforms and mandates are out of scope for placement decisions.
+- **MCP analysis:** MCP servers are analyzed to understand the **exposed tool surface** available to each agent loop (transport, domain scope, read/write mutation profile, granularity, and in-process embeddability), not to decide where MCP servers themselves should be hosted.
+- **Binary agent-loop verdict:** **Embedded** (in-process — default; if Gate 1 triggers for untrusted code/browser execution, keep the loop Embedded and note isolating only the sandbox remotely) or **Distributed** (dedicated runtime, justified only when Gates 2–7 trigger), plus a current-vs-recommended migration verdict (`Keep`, `Migrate to Embedded`, `Migrate to Distributed`) for existing agents.
 - **8 core quality attributes:** Security & Isolation, Performance & Latency, Reliability & Fault Tolerance, Maintainability & Coupling (DDD / Bounded Contexts), Portability & Vendor Lock-in, Scalability & Resource Profile, Operability & Observability, and Cost & Engineering Overhead — each evaluated with explicit positive (`+`) and negative (`-`) impacts.
-- **Research basis:** Grounded in the architectural research corpus in `./research/sources/`.
+- **Research basis:** Grounded in the architectural research corpus in `./research/sources/` and distilled in `./research/evaluation-rubric.md`.
 
 ## Repository layout
 

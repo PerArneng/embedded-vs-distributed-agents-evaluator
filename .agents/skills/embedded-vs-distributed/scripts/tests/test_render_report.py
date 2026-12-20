@@ -28,21 +28,21 @@ SAMPLE_REPORT_MD = """\
 | --- | --- |
 | **System / Scope** | Acme Claims Platform (3 repositories evaluated) |
 | **Evaluation Date** | 2026-12-19 |
-| **Overall Posture** | Hybrid (embedded domain loops + centralized MCP egress gateway) |
+| **Overall Posture** | Embedded by default (single-context loops in-process; cross-context loop distributed) |
 
 ---
 
 ## 1. Executive Summary & Recommendation Matrix
 
-We evaluated two existing AI agents and one planned agent across the Acme Claims Platform (`claims-service`, `triage-agent`, and `integrations-mcp`). The primary takeaway is to keep single-context transactional reasoning **Embedded** while centralizing governance and external SaaS tool egress behind a **Hybrid** gateway.
+We evaluated two existing AI agents and one planned agent across the Acme Claims Platform (`claims-service`, `triage-agent`, and `integrations-mcp`). The primary takeaway is to keep single-context transactional agent loops **Embedded** and place only genuinely cross-context or multi-tenant loops **Distributed**.
 
 ### Recommendation Matrix
 
 | Agent / Candidate | Status | Bounded Context | Current Placement | Recommended Verdict | Migration Action | Confidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | FNOL Intake Agent | Existing | Claims Intake (`claims-service`) | Embedded | **Embedded** | Keep | High |
-| Triage Coordinator | Existing | Claims Intake (`triage-agent`) | Distributed | **Hybrid** | Migrate to Embedded | High |
-| Sandbox Doc Parser | Planned | Document Ops (`doc-ops`) | N/A | **Distributed** | Adopt Hybrid Governance | Medium |
+| Triage Coordinator | Existing | Claims Intake (`triage-agent`) | Distributed | **Embedded** | Migrate to Embedded | Medium* |
+| Sandbox Doc Parser | Planned | Document Ops (`doc-ops`) | N/A | **Distributed** | N/A | Medium |
 
 > **Summary:** Avoid governance-by-relocation. Standardize telemetry, policy, and OAuth token vending via SDK and egress gateway rather than moving every agent loop onto a separate runtime `[S1][S4]`.
 
@@ -177,7 +177,7 @@ def test_validate_markdown_passes_sample() -> None:
     report = render_report.validate_markdown(SAMPLE_REPORT_MD)
     assert report.valid is True
     assert len(report.attributes_found) == 8
-    assert set(report.verdicts_found) == {"Embedded", "Distributed", "Hybrid"}
+    assert set(report.verdicts_found) == {"Embedded", "Distributed"}
     assert report.mermaid_count == 2
     assert report.issues == []
 
@@ -245,7 +245,6 @@ def test_end_to_end_validate_only_and_html_only(tmp_path: Path) -> None:
     assert 'href="#1-executive-summary-recommendation-matrix"' in html_text
     assert "badge-embedded" in html_text
     assert "badge-distributed" in html_text
-    assert "badge-hybrid" in html_text
     assert "{{" not in html_text
 
 

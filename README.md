@@ -1,6 +1,8 @@
 # Embedded vs. Distributed AI Agents Evaluator
 
-Evaluate whether AI agents in a multi-repository software system should run **Embedded** (in-process), **Distributed** (dedicated runtime), or **Hybrid** (embedded loop + centralized governance / MCP gateway).
+Evaluate whether AI **agent loops** (`plan → act → observe`) in a multi-repository software system should run **Embedded** (in-process) or **Distributed** (dedicated runtime) from an architectural and engineering productivity perspective.
+
+> **Scope:** Enterprise governance platforms and mandates are out of scope for placement decisions (second-order vs. architecture and productivity). MCP servers are inspected to understand the **exposed business-logic surface** available to each agent loop, not to prescribe where MCP servers should be hosted.
 
 ## What it produces
 

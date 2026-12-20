@@ -26,9 +26,9 @@
 
 | Agent / Candidate | Status | Bounded Context / Repo | Current Placement | Recommended Verdict | Migration / Action Verdict | Confidence | Primary Gate / Rationale |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| {{AGENT_NAME}} | Existing / Planned | {{BOUNDED_CONTEXT}} (`{{REPO_NAME}}`) | {{CURRENT_PLACEMENT}} | **Embedded** / **Distributed** / **Hybrid** | Keep / Migrate to Embedded / Migrate to Distributed / Adopt Hybrid Governance | High / Medium / Medium* / Low | {{PRIMARY_GATE_RATIONALE}} |
+| {{AGENT_NAME}} | Existing / Planned | {{BOUNDED_CONTEXT}} (`{{REPO_NAME}}`) | {{CURRENT_PLACEMENT}} | **Embedded** / **Distributed** | Keep / Migrate to Embedded / Migrate to Distributed | High / Medium / Medium* / Low | {{PRIMARY_GATE_RATIONALE}} |
 
-> **Verdict definitions:** **Embedded** = agent loop, domain tools, and authoritative state live in the owning domain process (or intra-context worker); model inference remains remote. **Distributed** = agent loop runs in a separate runtime/service/microVM reaching domains over network/MCP contracts (justified only when ≥1 gating condition triggers). **Hybrid** = embedded agent loop + centralized governance plane (identity, policy, observability, evaluations, egress gateway, and/or remote sandbox strictly for untrusted code execution).
+> **Scope & verdict definitions:** This evaluation decides strictly where each **agent loop** (`plan → act → observe`) should run from a software architecture and engineering productivity perspective. Enterprise governance platforms and organizational mandates are **out of scope** for placement decisions (second-order vs. architecture and productivity). **Embedded** = agent loop, domain tools, and authoritative state live in the owning domain process or intra-context worker (model inference remains remote; if Gate 1 triggers for untrusted code/browser execution, keep the loop Embedded and isolate *only* the sandbox remotely). **Distributed** = agent loop runs in a separate runtime/service reaching domains over versioned network/MCP contracts (justified only when ≥1 gate 2–7 triggers).
 >
 > _\*Confidence footnote (include only when triggered):_ **Medium\*** indicates the verdict assumes one or more domain-related MCP servers could be exposed as in-process embedded tools; it was not possible to fully determine in-process accessibility from the inspected repositories alone (see Section 3 and the affected agent deep dive).
 
@@ -74,15 +74,15 @@ flowchart LR
 
 ---
 
-## 3. Discovered MCP Servers & Tool Surfaces
+## 3. Discovered MCP Servers & Exposed Tool Surfaces
 
-Every discovered MCP server and tool adapter is classified along the four axes from `research/evaluation-rubric.md` §5 (**Transport**, **Scope**, **Mutation Profile**, and **Granularity**) to distinguish justified cross-domain/egress boundaries from artificial distributed seams.
+Every discovered MCP server and tool adapter is analyzed to understand the **business-logic surface exposed to the agent loop** (`research/evaluation-rubric.md` §5)—covering **Transport**, **Domain Scope**, **Mutation Profile**, **Granularity**, and **In-Process Embeddability**. *(This section characterizes the exposed surface; it does not prescribe where MCP servers themselves should be hosted.)*
 
-### MCP Server Inventory
+### MCP Exposed Surface Inventory
 
-| MCP Server / Adapter | Repo & Location | Transport | Scope | Mutation Profile | Granularity | In-Process Embeddability | Verdict / Finding |
+| MCP Server / Adapter | Repo & Location | Transport | Domain Scope | Mutation Profile | Granularity | In-Process Embeddability | Exposed Surface Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| {{MCP_NAME}} | `{{REPO_PATH}}:{{LINE}}` | Local `stdio` / Remote `HTTP/SSE` | Domain-internal / Cross-domain gateway / External SaaS | Read-only / Mutating | Intent command / CRUD or raw DB | Verified in-process / Assumed embeddable (unverified) / External egress (not embeddable) | {{MCP_VERDICT}} |
+| {{MCP_NAME}} | `{{REPO_PATH}}:{{LINE}}` | Local `stdio` / Remote `HTTP/SSE` | Single bounded context / Cross-domain / External SaaS | Read-only / Mutating | Intent command / CRUD or raw DB | Verified in-process / Assumed embeddable (unverified) / External egress (not embeddable) | {{MCP_SURFACE_NOTES}} |
 
 > **Disclaimer — Unverified In-Process MCP Embeddability (include only when any row is `Assumed embeddable (unverified)`):** For domain-related MCP servers marked `Assumed embeddable (unverified)`, this evaluation assumes their capabilities could be exposed in-process as embedded tools if the agent were co-located with the domain system. However, it was not possible to fully determine from the inspected repositories whether each MCP surface can be invoked in-process without additional refactoring or runtime changes. Third-party SaaS MCP servers are never assumed embeddable.
 
@@ -116,27 +116,26 @@ Every discovered MCP server and tool adapter is classified along the four axes f
 
 | Gate | Question | Result | Evidence |
 | --- | --- | --- | --- |
-| 1 | Untrusted / generated code or hostile active content? | No / Yes | {{GATE_1_EVIDENCE}} |
+| 1 | Untrusted / generated code or hostile active content? *(If Yes, isolate sandbox only; keep loop Embedded unless Gates 2–7 trigger)* | No / Yes | {{GATE_1_EVIDENCE}} |
 | 2 | Hard multi-tenant / per-session hardware isolation required? | No / Yes | {{GATE_2_EVIDENCE}} |
 | 3 | Sessions exceed host request/worker model (minutes–hours, HITL)? | No / Yes | {{GATE_3_EVIDENCE}} |
 | 4 | Acts across ≥2 bounded contexts with no natural single owner? | No / Yes | {{GATE_4_EVIDENCE}} |
 | 5 | Agent load ≥10× or radically differently shaped from domain load? | No / Yes | {{GATE_5_EVIDENCE}} |
 | 6 | Legacy / polyglot domain host cannot run the agent stack? | No / Yes | {{GATE_6_EVIDENCE}} |
 | 7 | Separate team genuinely accountable with stable contract? | No / Yes | {{GATE_7_EVIDENCE}} |
-| 8 | Central mandate requires platform governance (no gates 1–7)? | No / Yes | {{GATE_8_EVIDENCE}} |
 
-#### 8-Attribute Quality Trade-Off Matrix
+#### 8-Attribute Quality Trade-Off Matrix (Agent-Loop Placement)
 
-| Quality Attribute | Embedded (In-Process) | Distributed (Dedicated Runtime) | Hybrid (Embedded Loop + Central Governance) | Observed Evidence / Gap |
-| --- | --- | --- | --- | --- |
-| **Security & Isolation** | **+** {{SEC_EMB_POS}}<br>**-** {{SEC_EMB_NEG}} | **+** {{SEC_DIST_POS}}<br>**-** {{SEC_DIST_NEG}} | **+** {{SEC_HYB_POS}}<br>**-** {{SEC_HYB_NEG}} | {{SEC_EVIDENCE}} |
-| **Performance & Latency** | **+** {{PERF_EMB_POS}}<br>**-** {{PERF_EMB_NEG}} | **+** {{PERF_DIST_POS}}<br>**-** {{PERF_DIST_NEG}} | **+** {{PERF_HYB_POS}}<br>**-** {{PERF_HYB_NEG}} | {{PERF_EVIDENCE}} |
-| **Reliability & Fault Tolerance** | **+** {{REL_EMB_POS}}<br>**-** {{REL_EMB_NEG}} | **+** {{REL_DIST_POS}}<br>**-** {{REL_DIST_NEG}} | **+** {{REL_HYB_POS}}<br>**-** {{REL_HYB_NEG}} | {{REL_EVIDENCE}} |
-| **Maintainability & Coupling** | **+** {{MAIN_EMB_POS}}<br>**-** {{MAIN_EMB_NEG}} | **+** {{MAIN_DIST_POS}}<br>**-** {{MAIN_DIST_NEG}} | **+** {{MAIN_HYB_POS}}<br>**-** {{MAIN_HYB_NEG}} | {{MAIN_EVIDENCE}} |
-| **Portability & Vendor Lock-in** | **+** {{PORT_EMB_POS}}<br>**-** {{PORT_EMB_NEG}} | **+** {{PORT_DIST_POS}}<br>**-** {{PORT_DIST_NEG}} | **+** {{PORT_HYB_POS}}<br>**-** {{PORT_HYB_NEG}} | {{PORT_EVIDENCE}} |
-| **Scalability & Resource Profile** | **+** {{SCAL_EMB_POS}}<br>**-** {{SCAL_EMB_NEG}} | **+** {{SCAL_DIST_POS}}<br>**-** {{SCAL_DIST_NEG}} | **+** {{SCAL_HYB_POS}}<br>**-** {{SCAL_HYB_NEG}} | {{SCAL_EVIDENCE}} |
-| **Operability & Observability** | **+** {{OPS_EMB_POS}}<br>**-** {{OPS_EMB_NEG}} | **+** {{OPS_DIST_POS}}<br>**-** {{OPS_DIST_NEG}} | **+** {{OPS_HYB_POS}}<br>**-** {{OPS_HYB_NEG}} | {{OPS_EVIDENCE}} |
-| **Cost & Engineering Overhead** | **+** {{COST_EMB_POS}}<br>**-** {{COST_EMB_NEG}} | **+** {{COST_DIST_POS}}<br>**-** {{COST_DIST_NEG}} | **+** {{COST_HYB_POS}}<br>**-** {{COST_HYB_NEG}} | {{COST_EVIDENCE}} |
+| Quality Attribute | Embedded Agent Loop (In-Process) | Distributed Agent Loop (Dedicated Runtime) | Observed Evidence / Gap |
+| --- | --- | --- | --- |
+| **Security & Isolation** | **+** {{SEC_EMB_POS}}<br>**-** {{SEC_EMB_NEG}} | **+** {{SEC_DIST_POS}}<br>**-** {{SEC_DIST_NEG}} | {{SEC_EVIDENCE}} |
+| **Performance & Latency** | **+** {{PERF_EMB_POS}}<br>**-** {{PERF_EMB_NEG}} | **+** {{PERF_DIST_POS}}<br>**-** {{PERF_DIST_NEG}} | {{PERF_EVIDENCE}} |
+| **Reliability & Fault Tolerance** | **+** {{REL_EMB_POS}}<br>**-** {{REL_EMB_NEG}} | **+** {{REL_DIST_POS}}<br>**-** {{REL_DIST_NEG}} | {{REL_EVIDENCE}} |
+| **Maintainability & Coupling** | **+** {{MAIN_EMB_POS}}<br>**-** {{MAIN_EMB_NEG}} | **+** {{MAIN_DIST_POS}}<br>**-** {{MAIN_DIST_NEG}} | {{MAIN_EVIDENCE}} |
+| **Portability & Vendor Lock-in** | **+** {{PORT_EMB_POS}}<br>**-** {{PORT_EMB_NEG}} | **+** {{PORT_DIST_POS}}<br>**-** {{PORT_DIST_NEG}} | {{PORT_EVIDENCE}} |
+| **Scalability & Resource Profile** | **+** {{SCAL_EMB_POS}}<br>**-** {{SCAL_EMB_NEG}} | **+** {{SCAL_DIST_POS}}<br>**-** {{SCAL_DIST_NEG}} | {{SCAL_EVIDENCE}} |
+| **Operability & Observability** | **+** {{OPS_EMB_POS}}<br>**-** {{OPS_EMB_NEG}} | **+** {{OPS_DIST_POS}}<br>**-** {{OPS_DIST_NEG}} | {{OPS_EVIDENCE}} |
+| **Cost & Engineering Overhead** | **+** {{COST_EMB_POS}}<br>**-** {{COST_EMB_NEG}} | **+** {{COST_DIST_POS}}<br>**-** {{COST_DIST_NEG}} | {{COST_EVIDENCE}} |
 
 #### Verdict, Migration / Implementation Guidance & Key Risks
 

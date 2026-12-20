@@ -1,24 +1,28 @@
 ---
 name: embedded-vs-distributed
-description: Evaluate whether existing or planned AI agents and MCP servers across a multi-repository software system should run Embedded (in-process), Distributed (dedicated runtime), or Hybrid (embedded loop + centralized governance / MCP gateway). Use when the user asks to evaluate AI agent placement/architecture across one or more repos, audit MCP servers and business-logic coupling, compare embedded vs. distributed vs. hybrid trade-offs across the 8 quality attributes, produce a migration verdict or ADR, or generate a Markdown/HTML/clickable-PDF architectural evaluation report.
+description: Evaluate whether existing or planned AI agent loops across a multi-repository software system should run Embedded (in-process) or Distributed (dedicated runtime), inspecting MCP servers as exposed tool surfaces (not MCP hosting) and treating enterprise governance as out of scope for placement. Use when the user asks to evaluate AI agent-loop placement/architecture across one or more repos, audit MCP tool surfaces and business-logic coupling, compare embedded vs. distributed trade-offs across the 8 quality attributes, produce a migration verdict or ADR, or generate a Markdown/HTML/clickable-PDF architectural evaluation report.
 ---
 
 # Embedded vs. Distributed AI Agents Evaluator
 
-Evaluate AI agents (existing and planned/candidate) and MCP servers across a multi-repository system against the research-backed rubric in `research/evaluation-rubric.md`, producing:
+Evaluate existing and planned/candidate AI agents across a multi-repository system against the research-backed rubric in `research/evaluation-rubric.md` to decide where each **agent loop** (`plan → act → observe`) should run (**Embedded** vs. **Distributed**), producing:
 
 - `evaluations/<name>/inventory.json` — deterministic static discovery map
 - `evaluations/<name>/report/report.md` — evidence-backed Markdown report
 - `evaluations/<name>/report/report.html` — self-contained HTML with clickable `#anchor` TOC and inline `<svg>` diagrams
 - `evaluations/<name>/report/report.pdf` — print-quality PDF with clickable TOC links and nested bookmarks
 
-> **Workspace isolation:** Everything under `evaluations/` is gitignored. Never commit private target repos, manifests, or generated reports.
+> **Scope boundaries:**
+> - **Focus on agent-loop placement:** Every verdict decides where the *agent loop* runs from a software architecture and engineering productivity perspective (**Embedded** vs. **Distributed**; if Gate 1 triggers for untrusted code/browser execution, keep the loop **Embedded** and note isolating *only* the untrusted sandbox remotely).
+> - **Governance is out of scope for placement:** Enterprise governance platforms and organizational mandates have second-order priority vs. architecture and productivity and do not drive placement verdicts.
+> - **MCP analysis = exposed tool surface:** Inspect MCP servers to understand what business-logic capabilities are exposed to the agent loop—*not* to prescribe where MCP servers themselves should be hosted.
+> - **Workspace isolation:** Everything under `evaluations/` is gitignored. Never commit private target repos, manifests, or generated reports.
 
 ## Key Repository Paths
 
 | Purpose | Path |
 | --- | --- |
-| Evaluation rubric (8 attributes, 8 gates, MCP 4-axis rules, ADR checklist) | `research/evaluation-rubric.md` |
+| Evaluation rubric (8 attributes, 7 gates, MCP surface rules, ADR checklist) | `research/evaluation-rubric.md` |
 | Research corpus (`[S1]`–`[S5]`) | `research/sources/` |
 | Example manifest template | `.agents/skills/embedded-vs-distributed/templates/repos.yaml.example` |
 | Markdown report template | `.agents/skills/embedded-vs-distributed/templates/report.md.template` |
@@ -87,21 +91,21 @@ Distinguish clearly between **observed evidence** (citing `repo/path:line`), **i
 
 ---
 
-### Phase 4 — Rubric Evaluation (8 Quality Attributes & 3-Way Verdict)
+### Phase 4 — Rubric Evaluation (8 Quality Attributes & Agent-Loop Verdict)
 
-Read `research/evaluation-rubric.md` (use it as the authoritative scoring rubric; consult `research/sources/` only if a deeper citation or edge case is needed).
+Read `research/evaluation-rubric.md` (use it as the authoritative scoring rubric; consult `research/sources/` only if a deeper citation or edge case is needed). Remember: **governance is out of scope for placement**, **MCP analysis inspects the exposed surface (not MCP hosting)**, and the verdict is strictly on **agent-loop placement**.
 
 For every existing and planned agent:
 
-1. **Score the 4 placement dimensions + separable governance plane** (`research/evaluation-rubric.md` §2): Agent Loop, Model Inference, Tools/Domain Logic, State & Memory, and Governance Plane.
-2. **Run the Ordered Gating Sequence (Gates 1–8)** (`research/evaluation-rubric.md` §3.2) in order to isolate *what* actually needs distribution (e.g., sandbox only vs. loop vs. governance plane only).
-3. **Classify every MCP server / tool adapter along 4 axes + In-Process Embeddability** (`research/evaluation-rubric.md` §5):
+1. **Score the 4 placement dimensions** (`research/evaluation-rubric.md` §2): Agent Loop (primary decision), Model Inference, Tools/Domain Logic, and State & Memory.
+2. **Run the Ordered Gating Sequence (Gates 1–7)** (`research/evaluation-rubric.md` §3.2) in order to isolate *what* actually needs distribution (Gate 1 keeps the loop **Embedded** and isolates *only* the untrusted sandbox remotely; Gates 2–7 justify a **Distributed** agent loop).
+3. **Analyze every MCP server / tool adapter as an exposed surface** (`research/evaluation-rubric.md` §5 — do *not* prescribe where MCP servers should be hosted):
    - **Transport:** Local `stdio` vs. Remote `HTTP/SSE`
-   - **Scope:** Domain-internal vs. Cross-domain gateway (`M × N → M + N`) vs. External SaaS egress
+   - **Domain Scope:** Single bounded context vs. Cross-domain (≥2 bounded contexts) vs. External SaaS
    - **Mutation Profile:** Read-only vs. Mutating business logic
    - **Granularity:** Coarse-grained intent command vs. Generic CRUD / raw DB (critical anti-pattern)
    - **In-Process Embeddability:** `Verified in-process`, `Assumed embeddable (unverified)` (only for **domain-related** MCP servers whose backing domain logic could not be fully verified as in-process callable from the inspected repos), or `External egress (not embeddable)` (never assume third-party SaaS MCPs like GitHub/Slack/Jira can be embedded in-process).
-4. **Evaluate all 8 core quality attributes** (`research/evaluation-rubric.md` §4) with explicit **`+` (positive)** and **`-` (negative)** impacts across **Embedded**, **Distributed**, and **Hybrid**:
+4. **Evaluate all 8 core quality attributes** (`research/evaluation-rubric.md` §4) with explicit **`+` (positive)** and **`-` (negative)** impacts across **Embedded** vs. **Distributed**:
    1. Security & Isolation
    2. Performance & Latency
    3. Reliability & Fault Tolerance
@@ -110,12 +114,12 @@ For every existing and planned agent:
    6. Scalability & Resource Profile
    7. Operability & Observability
    8. Cost & Engineering Overhead
-5. **Assign verdicts** (`research/evaluation-rubric.md` §3):
-   - **Target topology verdict:** **Embedded** (default when gates 1–7 are No), **Distributed** (only when ≥1 gate 2–7 is Yes for the loop), or **Hybrid** (embedded loop + centralized governance / egress gateway / remote sandbox).
-   - **Migration verdict (for existing agents):** `Keep`, `Migrate to Embedded`, `Migrate to Distributed`, or `Adopt Hybrid Governance`.
-   - **Confidence level:** High / Medium / Low (based on evidence completeness). **Cap Confidence at `Medium`** (never `High`) whenever an **Embedded** (`Migrate to Embedded`) or **Hybrid** verdict relies on an `Assumed embeddable (unverified)` domain-related MCP server, and add `"Verify MCP backing logic can be called in-process via AgentToolPort"` as a mandatory pre-migration verification item.
-6. **Check anti-patterns** (`research/evaluation-rubric.md` §8): distributed monolith, anemic domain / CRUD tools, prompt-as-unversioned-API, chatty network agent (>10 hops), partial failure on writes, dual source of truth, governance-by-relocation, static M2M fallback.
-7. **Draft an ADR** (`research/evaluation-rubric.md` §6) with reversibility seams (`AgentToolPort`, intent commands, authoritative state in domain DB, portable policy & OTel GenAI telemetry), automated fitness functions, and measurable **exit / rollback criteria**.
+5. **Assign agent-loop verdicts** (`research/evaluation-rubric.md` §3):
+   - **Target agent-loop verdict:** **Embedded** (default when Gates 2–7 are No; note remote sandbox split if Gate 1 is Yes) or **Distributed** (only when ≥1 gate 2–7 is Yes for the agent loop itself).
+   - **Migration verdict (for existing agents):** `Keep`, `Migrate to Embedded`, or `Migrate to Distributed`.
+   - **Confidence level:** High / Medium / Low (based on evidence completeness). **Cap Confidence at `Medium`** (never `High`) whenever an **Embedded** (`Migrate to Embedded`) verdict relies on an `Assumed embeddable (unverified)` domain-related MCP server, and add `"Verify MCP backing logic can be called in-process via AgentToolPort"` as a mandatory pre-migration verification item.
+6. **Check anti-patterns** (`research/evaluation-rubric.md` §8): distributed monolith, anemic domain / CRUD tools, prompt-as-unversioned-API, chatty network agent (>10 hops), partial failure on writes, dual source of truth, static M2M fallback.
+7. **Draft an ADR** (`research/evaluation-rubric.md` §6) with reversibility seams (`AgentToolPort`, intent commands, authoritative state in domain DB, portable OTel GenAI telemetry), automated fitness functions, and measurable **exit / rollback criteria**.
 
 ---
 
